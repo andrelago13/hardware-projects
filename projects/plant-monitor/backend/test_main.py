@@ -41,7 +41,16 @@ def test_rejects_bad_payload(client):
     resp = client.post(
         "/",
         headers={"X-API-Key": "test-secret"},
-        json={"deviceId": "aa:bb", "temperatureC": 22.5},
+        json={"deviceId": "aa:bb", "temperatureC": None, "humidityPct": None, "soilMoisturePct": None},
+    )
+    assert resp.status_code == 400
+
+
+def test_rejects_out_of_range_values(client):
+    resp = client.post(
+        "/",
+        headers={"X-API-Key": "test-secret"},
+        json={"deviceId": "aa:bb", "soilMoisturePct": 150},
     )
     assert resp.status_code == 400
 
@@ -69,3 +78,49 @@ def test_inserts_valid_reading(client):
     assert resp.get_json() == {"ok": True}
     patched.assert_called_once()
     mock_conn.execute.assert_called_once()
+
+
+def test_inserts_partial_reading_soil_only(client):
+    mock_conn = MagicMock()
+    mock_connect = MagicMock()
+    mock_connect.__enter__.return_value = mock_conn
+
+    with patch("main.psycopg.connect", return_value=mock_connect):
+        resp = client.post(
+            "/",
+            headers={"X-API-Key": "test-secret"},
+            json={
+                "deviceId": "AA:BB:CC:DD:EE:FF",
+                "temperatureC": None,
+                "humidityPct": None,
+                "soilMoisturePct": 41,
+            },
+        )
+
+    assert resp.status_code == 201
+    assert resp.get_json() == {"ok": True}
+    args = mock_conn.execute.call_args[0][1]
+    assert args == ("AA:BB:CC:DD:EE:FF", None, None, 41, 0, 0)
+
+
+def test_inserts_partial_reading_air_only(client):
+    mock_conn = MagicMock()
+    mock_connect = MagicMock()
+    mock_connect.__enter__.return_value = mock_conn
+
+    with patch("main.psycopg.connect", return_value=mock_connect):
+        resp = client.post(
+            "/",
+            headers={"X-API-Key": "test-secret"},
+            json={
+                "deviceId": "AA:BB:CC:DD:EE:FF",
+                "temperatureC": 23.4,
+                "humidityPct": 54.2,
+                "soilMoisturePct": None,
+            },
+        )
+
+    assert resp.status_code == 201
+    assert resp.get_json() == {"ok": True}
+    args = mock_conn.execute.call_args[0][1]
+    assert args == ("AA:BB:CC:DD:EE:FF", 23.4, 54.2, None, 0, 0)

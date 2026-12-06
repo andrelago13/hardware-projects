@@ -47,7 +47,7 @@ Serverless ingestion API for [the Plant Monitor project](../README.md). Receives
     "bootCount": 2
   }
   ```
-  `uptimeSeconds` and `bootCount` default to `0` if omitted.
+  `temperatureC`, `humidityPct`, and `soilMoisturePct` may be `null` (or omitted) when a sensor is unavailable, as long as at least one sensor value is present. `uptimeSeconds` and `bootCount` default to `0` if omitted.
 - **Responses:** `201 {"ok": true}`, `400` on invalid payload, `401` on invalid/missing `X-API-Key`.
 
 ---

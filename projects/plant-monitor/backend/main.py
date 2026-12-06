@@ -14,16 +14,25 @@ def _get_env(name: str) -> str:
     return value
 
 
-def _parse_number(payload: dict[str, Any], key: str) -> float:
-    if key not in payload:
-        raise ValueError(f"Missing field: {key}")
-    val = payload[key]
+def _parse_optional_number(payload: dict[str, Any], key: str) -> float | None:
+    val = payload.get(key)
+    if val is None:
+        return None
     if isinstance(val, bool) or not isinstance(val, (int, float)):
         raise ValueError(f"Field '{key}' must be a number")
     num = float(val)
     if not math.isfinite(num):
         raise ValueError(f"Field '{key}' must be finite")
     return num
+
+
+def _parse_optional_int(payload: dict[str, Any], key: str) -> int | None:
+    val = payload.get(key)
+    if val is None:
+        return None
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"Field '{key}' must be an integer")
+    return val
 
 
 def _parse_int(payload: dict[str, Any], key: str, default: int | None = None) -> int:
@@ -45,14 +54,17 @@ def validate_reading(payload: Any) -> dict[str, Any]:
     if not isinstance(device_id, str) or not device_id.strip():
         raise ValueError("Field 'deviceId' must be a non-empty string")
 
-    temperature_c = _parse_number(payload, "temperatureC")
-    humidity_pct = _parse_number(payload, "humidityPct")
-    if not (0.0 <= humidity_pct <= 100.0):
+    temperature_c = _parse_optional_number(payload, "temperatureC")
+    humidity_pct = _parse_optional_number(payload, "humidityPct")
+    if humidity_pct is not None and not (0.0 <= humidity_pct <= 100.0):
         raise ValueError("Field 'humidityPct' must be between 0 and 100")
 
-    soil_moisture_pct = _parse_int(payload, "soilMoisturePct")
-    if not (0 <= soil_moisture_pct <= 100):
+    soil_moisture_pct = _parse_optional_int(payload, "soilMoisturePct")
+    if soil_moisture_pct is not None and not (0 <= soil_moisture_pct <= 100):
         raise ValueError("Field 'soilMoisturePct' must be between 0 and 100")
+
+    if temperature_c is None and humidity_pct is None and soil_moisture_pct is None:
+        raise ValueError("At least one sensor reading must be provided")
 
     uptime_seconds = _parse_int(payload, "uptimeSeconds", default=0)
     boot_count = _parse_int(payload, "bootCount", default=0)
