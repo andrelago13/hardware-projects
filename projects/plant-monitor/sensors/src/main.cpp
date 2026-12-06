@@ -23,13 +23,12 @@ extern "C" {
 #define SOIL_ADC_PIN   A0
 
 // Calibrate using raw A0 readings printed on Serial in dry air vs. water
-const int SOIL_DRY_RAW = 850;
-const int SOIL_WET_RAW = 350;
+const int SOIL_DRY_RAW = 12;
+const int SOIL_WET_RAW = 332;
 
 // Minimum raw A0 value to consider the soil sensor connected.
-// On NodeMCU, an unconnected A0 is pulled toward GND (~0-10) by the onboard divider.
-// Set to 0 if your probe is connected and reads near 0 when completely dry.
-const int SOIL_MIN_CONNECTED_RAW = 15;
+// Set to 0 when a resistive probe (e.g. KS0049) is connected so bone-dry soil reports 0% instead of none.
+const int SOIL_MIN_CONNECTED_RAW = 0;
 
 // Deep sleep interval (15 minutes)
 const uint64_t SLEEP_SECONDS = 15 * 60;
